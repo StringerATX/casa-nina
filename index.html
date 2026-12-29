@@ -123,8 +123,6 @@ label.bt:focus-within{outline:3px solid var(--blue);outline-offset:2px}
 #chat .p{justify-self:start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:5px}
 #chat .d{justify-self:start;background:var(--sunT);color:var(--sun);font-weight:600;font-size:15px;padding:7px 13px}
 #chat .p.w{color:var(--mut)}
-.sug{display:grid;gap:8px;margin:0 0 14px}
-.sug button{text-align:left;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:11px 14px;min-height:46px}
 .hello{display:flex;gap:12px;align-items:center;margin:0 0 14px}
 .hello img{width:92px;height:auto;flex:none}
 .hello p{margin:0}
@@ -321,12 +319,11 @@ function vSay() {
 var iseg = 'info';
 function infoSeg() { return '<h1>House info</h1><div class="seg s2"><button aria-pressed="' + (iseg === 'info') + '" data-iseg="info">How it works</button><button aria-pressed="' + (iseg === 'plan') + '" data-iseg="plan">The plan</button></div>'; }
 var chat = [], asking = false;
-var TRY = ['Where\'s the breaker panel?', 'What can I knock out in 20 minutes?', 'What still needs measuring?', 'The gate is dragging again'];
 function vAsk() {
   var h = chat.length ? '<h1>Pinta</h1>' : '<div class="hello"><img alt="" src="' + BIRD + '"><div><h1 style="margin-top:0">I\'m Pinta</h1><p>Ask me about the house, or tell me what\'s broke.</p></div></div>';
   if (!D.ask) return h + '<div class="list"><p class="empty">I\'m not turned on yet. Mac has to add my key.</p></div>';
-  h += chat.length ? '<div id="chat" aria-live="polite">' + chat.map(function (m) { return '<p class="' + (m.me ? 'u' : m.did ? 'd' : 'p') + '">' + (m.me ? esc(m.s) : rich(m.s)) + '</p>'; }).join('') + (asking ? '<p class="p w">Looking</p>' : '') + '</div>' : '<div class="sug">' + TRY.map(function (q) { return '<button data-try="' + esc(q) + '">' + esc(q) + '</button>'; }).join('') + '</div>';
-  return h + '<form class="form" data-ask="1" style="margin-top:0"><div class="box"><label>Ask or tell<textarea id="ask" rows="2" maxlength="1500" required></textarea></label><button class="bt go"' + (asking ? ' disabled' : '') + '>Send</button></div>' + hold('ask') + '<p class="sub" style="margin:0;font-size:15px">She sees the house lists, the plan and all four of our lists. She can be wrong, so check before you cut, wire or dig.</p></form>' + (chat.length ? '<button class="bt add" data-fresh="1">Start over</button>' : '');
+  h += chat.length ? '<div id="chat" aria-live="polite">' + chat.map(function (m) { return '<p class="' + (m.me ? 'u' : m.did ? 'd' : 'p') + '">' + (m.me ? esc(m.s) : rich(m.s)) + '</p>'; }).join('') + (asking ? '<p class="p w">Looking</p>' : '') + '</div>' : '';
+  return h + '<form class="form" data-ask="1" style="margin-top:0"><div class="box"><label>Ask or tell<textarea id="ask" rows="4" maxlength="1500" required></textarea></label><button class="bt go"' + (asking ? ' disabled' : '') + '>Send</button></div>' + hold('ask') + '<p class="sub" style="margin:0;font-size:15px">She can be wrong, so check before you cut, wire or dig.</p></form>' + (chat.length ? '<button class="bt add" data-fresh="1">Start over</button>' : '');
 }
 function askNow(q) {
   q = q.trim(); if (!q || asking) return;
@@ -419,7 +416,6 @@ document.addEventListener('click', function (e) {
   else if (d.help) { x = by(D.priv, d.help); old = x.upd; var nw = new Date(); x.upd = (old ? old + '\n' : '') + D.user + ' ' + (nw.getMonth() + 1) + '/' + nw.getDate() + '. ' + HELP; quiet2(); send({a: 'pNote', r: x.r, own: x.own, what: x.what, v: HELP}, function () { x.upd = old; }); }
   else if (d.mine) { mine = d.mine; form = ''; showDone = false; draw(); scrollTo(0, 0); }
   else if (d.iseg) { iseg = d.iseg; draw(); scrollTo(0, 0); }
-  else if (d.try) askNow(d.try);
   else if (d.fresh) { chat = []; draw(); scrollTo(0, 0); }
   else if (d.seg) { seg = d.seg; form = ''; showDone = false; draw(); }
   else if (d.f) { who = d.f; var sl = $('.fil').scrollLeft; draw(); $('.fil').scrollLeft = sl; }
