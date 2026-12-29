@@ -131,6 +131,10 @@ label.bt:focus-within{outline:3px solid var(--blue);outline-offset:2px}
 .bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:0 4px 12px}
 .bar i{display:block;height:100%;background:var(--blue)}
 .nx{color:var(--blue);font-weight:600}
+.box{position:relative}
+.form .box label{display:block}.box textarea{display:block;margin-top:4px;padding-bottom:62px;resize:none}
+.box .go{position:absolute;right:7px;bottom:7px;min-width:92px;min-height:46px;justify-content:center}
+@media(pointer:coarse){body.typing{padding-bottom:70vh}body.typing nav{display:none}}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(76px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 16px;opacity:0;pointer-events:none;transition:opacity .18s;z-index:9}
 #toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
@@ -305,9 +309,9 @@ function vSay() {
     'The app': 'The app keeps changing. This goes to Mac, and he picks what\'s next.'}[say.about];
   var h = '<h1>Say it</h1><p class="sub">See something, fix something, want something? Put it here so it doesn\'t get lost. All four of us can see it.</p>' +
     '<form class="form" data-send="1" style="margin-top:0">' + two('about', [['Needs doing', 'Needs doing'], ['Got it done', 'Got it done'], ['Good to know', 'Good to know'], ['The app', 'The app']]) +
-    '<label>Your message<textarea id="say" rows="4" maxlength="1500" placeholder="' + HINT[say.about] + '" required>' + esc(say.t) + '</textarea></label>' + hold('say') +
+    '<div class="box"><label>Your message<textarea id="say" rows="4" maxlength="1500" placeholder="' + HINT[say.about] + '" required>' + esc(say.t) + '</textarea></label><button class="bt go">Send</button></div>' + hold('say') +
     (say.about === 'Needs doing' ? two('to', [['house', 'House list'], ['mine', 'My own list']]) : '') +
-    '<button class="bt go" style="justify-content:center">Send</button><p class="sub" style="margin:0;font-size:15px">' + what + '</p></form>' +
+    '<p class="sub" style="margin:0;font-size:15px">' + what + '</p></form>' +
     '<p class="sub" style="margin:12px 0 0">Is it an emergency? Call or text instead.</p>';
   h += D.msgs.length ? '<h2>What we\'ve said</h2><div class="list">' + D.msgs.map(function (x) {
     return '<div class="it inf"><span class="meta" style="margin:0 0 4px">' + chips(x.who) + '<span>' + esc(x.at) + '</span>' + '<span>' + esc(x.about) + '</span>' + '</span><p style="color:var(--ink);white-space:pre-line;overflow-wrap:anywhere">' + rich(x.msg) + '</p>' + strip((D.pics || []).filter(function (q) { return q.msg && q.msg === x.msg && q.who === x.who; })) +
@@ -322,7 +326,7 @@ function vAsk() {
   var h = chat.length ? '<h1>Pinta</h1>' : '<div class="hello"><img alt="" src="' + BIRD + '"><div><h1 style="margin-top:0">I\'m Pinta</h1><p>Ask me about the house, or tell me what\'s broke.</p></div></div>';
   if (!D.ask) return h + '<div class="list"><p class="empty">I\'m not turned on yet. Mac has to add my key.</p></div>';
   h += chat.length ? '<div id="chat" aria-live="polite">' + chat.map(function (m) { return '<p class="' + (m.me ? 'u' : m.did ? 'd' : 'p') + '">' + (m.me ? esc(m.s) : rich(m.s)) + '</p>'; }).join('') + (asking ? '<p class="p w">Looking</p>' : '') + '</div>' : '<div class="sug">' + TRY.map(function (q) { return '<button data-try="' + esc(q) + '">' + esc(q) + '</button>'; }).join('') + '</div>';
-  return h + '<form class="form" data-ask="1" style="margin-top:0"><label>Ask or tell<textarea id="ask" rows="2" maxlength="1500" required></textarea></label>' + hold('ask') + '<button class="bt go" style="justify-content:center"' + (asking ? ' disabled' : '') + '>Send</button><p class="sub" style="margin:0;font-size:15px">She sees the house lists, the plan and all four of our lists. She can be wrong, so check before you cut, wire or dig.</p></form>' + (chat.length ? '<button class="bt add" data-fresh="1">Start over</button>' : '');
+  return h + '<form class="form" data-ask="1" style="margin-top:0"><div class="box"><label>Ask or tell<textarea id="ask" rows="2" maxlength="1500" required></textarea></label><button class="bt go"' + (asking ? ' disabled' : '') + '>Send</button></div>' + hold('ask') + '<p class="sub" style="margin:0;font-size:15px">She sees the house lists, the plan and all four of our lists. She can be wrong, so check before you cut, wire or dig.</p></form>' + (chat.length ? '<button class="bt add" data-fresh="1">Start over</button>' : '');
 }
 function askNow(q) {
   q = q.trim(); if (!q || asking) return;
@@ -440,6 +444,12 @@ document.addEventListener('submit', function (e) {
   else if (d.note) { i = f.querySelector('input'); v = i.value.trim(); if (!v) return; x = by(D[SRC[d.note.charAt(0)]], d.r); bt.disabled = true; bt.textContent = 'Saving'; send({a: d.note, r: x.r, own: x.own, what: x.what, v: v}, null, function () { i.value = ''; }).then(function () { if (f.isConnected) { bt.disabled = false; bt.textContent = 'Save'; } }); }
   else if (d.add) { var p = {a: d.add}; new FormData(f).forEach(function (val, k) { p[k] = val; }); if (!p.what.trim()) return; if (d.add === 'sAdd') p.pics = held.stuff; bt.disabled = true; bt.textContent = 'Saving'; send(p, null, function () { form = ''; f.reset(); if (d.add === 'sAdd') held.stuff = []; }).then(function () { if (f.isConnected) { bt.disabled = false; } }); }
 });
+/* Keeps Send above the keyboard while somebody is typing. */
+var VV = window.visualViewport, offT = 0;
+function showSend() { var a = document.activeElement, b = a && a.tagName === 'TEXTAREA' && a.closest('.box'); if (!b) return; var over = b.getBoundingClientRect().bottom + 10 - (VV ? VV.offsetTop + VV.height : innerHeight); if (over > 0) scrollBy(0, over); }
+document.addEventListener('focusin', function (e) { clearTimeout(offT); var t = e.target.tagName === 'TEXTAREA' && e.target.closest('.box'); if (t) { document.body.classList.add('typing'); setTimeout(showSend, 60); setTimeout(showSend, 400); } });
+document.addEventListener('focusout', function () { clearTimeout(offT); offT = setTimeout(function () { var a = document.activeElement; if (!(a && a.tagName === 'TEXTAREA' && a.closest('.box'))) document.body.classList.remove('typing'); }, 350); });
+if (VV) VV.addEventListener('resize', showSend);
 document.addEventListener('visibilitychange', function () { if (!document.hidden && T && !busy) load(false); });
 document.querySelectorAll('#bird,.nb').forEach(function (i) { i.src = BIRD; });
 
