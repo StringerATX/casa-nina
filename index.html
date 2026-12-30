@@ -87,8 +87,8 @@ select,input,textarea{border:1px solid var(--line);background:var(--card);border
 .form label{font-size:15px;font-weight:600;display:grid;gap:4px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
-nav div{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr)}
-nav button{border:0;background:none;min-height:62px;padding:0;font-size:13px;font-weight:600;color:var(--mut);display:grid;justify-items:center;align-content:center;gap:2px}
+nav div{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(7,1fr)}
+nav button{border:0;background:none;min-height:62px;padding:0;font-size:12.5px;letter-spacing:-.01em;min-width:0;font-weight:600;color:var(--mut);display:grid;justify-items:center;align-content:center;gap:2px}
 nav svg{width:24px;height:24px}
 nav .nb{width:30px;height:30px;margin:-4px 0 -2px;object-fit:contain}
 nav button[aria-current=page]{color:var(--cedar)}
@@ -131,6 +131,10 @@ label.bt:focus-within{outline:3px solid var(--blue);outline-offset:2px}
 .bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:0 4px 12px}
 .bar i{display:block;height:100%;background:var(--blue)}
 .nx{color:var(--blue);font-weight:600}
+.soon{display:block;width:100%;text-align:left;border:0;border-radius:14px;background:var(--sunT);color:var(--ink);padding:12px 16px;margin:0 0 12px;min-height:44px}
+.soon span{display:block}.soon b{color:var(--sun)}
+.c-late{background:var(--blaT);color:var(--bla)}
+.kd{display:flex;gap:8px;margin:2px 0 8px}.kd input{flex:1;min-width:0}
 .box{position:relative}
 .form .box label{display:block}.box textarea{display:block;margin-top:4px;padding-bottom:62px;resize:none}
 .box .go{position:absolute;right:7px;bottom:7px;min-width:92px;min-height:46px;justify-content:center}
@@ -151,6 +155,7 @@ label.bt:focus-within{outline:3px solid var(--blue);outline-offset:2px}
 <button data-tab="me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l2 2 3-4M4 16l2 2 3-4M13 6h7M13 17h7"/></svg>My list</button>
 <button data-tab="house"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7M5 10v10h14V10"/></svg>House</button>
 <button data-tab="estate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h6l2 3h10v10H3z"/><path d="M8 14h8"/></svg>Estate</button>
+<button data-tab="dates"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16v14H4zM4 10.5h16M8.5 3.5V7M15.5 3.5V7"/></svg>Dates</button>
 <button data-tab="ask"><img alt="" class="nb">Pinta</button>
 <button data-tab="say"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M12 8v5M9.5 10.5h5"/></svg>Say it</button>
 <button data-tab="info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.1"/></svg>Info</button>
@@ -162,8 +167,8 @@ label.bt:focus-within{outline:3px solid var(--blue);outline-offset:2px}
 var IOS = /iPhone|iPad|iPod/.test(navigator.userAgent), K = (/[#&]k=([0-9a-f]{64})/.exec(location.hash) || [])[1] || '';
 try { if (K) localStorage.setItem('casa_k', K); else K = localStorage.getItem('casa_k') || (/(?:^|; )casa_k=([0-9a-f]{64})/.exec(document.cookie) || [])[1] || ''; } catch (e) {}
 if (K) document.cookie = 'casa_k=' + K + '; max-age=315360000; path=' + location.pathname + '; secure; samesite=strict';
-/* The phone widget opens one page or one job: ?go=ask, ?go=say or ?job=12 (the row on the house list). */
-var GO = (/[?&]go=(ask|say|house|estate)\b/.exec(location.search) || [])[1] || '', JOB = +(/[?&]job=(\d+)/.exec(location.search) || [])[1] || 0;
+/* The phone widget opens one page or one job: ?go=ask, ?go=say, ?go=dates or ?job=12 (the row on the house list). */
+var GO = (/[?&]go=(ask|say|house|estate|dates)\b/.exec(location.search) || [])[1] || '', JOB = +(/[?&]job=(\d+)/.exec(location.search) || [])[1] || 0;
 if (K && (location.hash || GO || JOB) && !IOS) history.replaceState(null, '', location.pathname);
 var D = {user: null, t: K, url: "https://script.google.com/macros/s/AKfycbwJ6oaJ7JqDtGetIb6aGB0FF_cZPVGUmy9PKEzl-QfS7KUSVq-dk2G3LcPV4x1FbU_O/exec"};
 
@@ -254,6 +259,7 @@ function vMe() {
   var all = D.priv.filter(function (x) { return x.own === me; }), p = all.filter(live), pd = all.filter(fin);
   var h = '<h1>' + esc(me) + '\'s list</h1><div class="seg s4" role="group" aria-label="Whose list">' + [D.user].concat(PPL.filter(function (n) { return n !== D.user; })).map(function (n) { return '<button aria-pressed="' + (n === me) + '" data-look="' + n + '">' + n + '</button>'; }).join('') + '</div>' +
     '<div class="seg s2"><button aria-pressed="' + (mine === 'house') + '" data-mine="house">House ' + l.length + '</button><button aria-pressed="' + (mine === 'priv') + '" data-mine="priv">Everything else ' + p.length + '</button></div>';
+  if (my) h = soon() + h;
   if (mine === 'house') {
   h += '<p class="sub">' + (my ? 'Your jobs around the house.' : esc(me) + '\'s jobs around the house.') + ' All four of us can see all four lists.</p>';
   h += l.length ? groups(l, function (x) { return x.when; }, WHEN, job) : '<div class="list"><p class="empty">' + (my ? 'Nothing with your name on it yet. Pick something below, or look under House.' : 'Nothing with ' + esc(me) + '\'s name on it right now.') + '</p></div>';
@@ -283,6 +289,51 @@ function vEstate() {
   var ws = ['All'].concat(PPL.filter(function (p) { return all.some(function (x) { return x.own === p; }); }));
   return '<h1>Nina\'s estate</h1><p class="sub">Everything left to do, and who has it. Tap one for the steps, or to add what you found out.</p><div class="fil">' + ws.map(function (p) { return '<button aria-pressed="' + (w === p) + '" data-look="' + p + '">' + p + ' ' + n(p) + '</button>'; }).join('') + '</div>' +
     (o.length ? groups(o, function (x) { return x.when; }, WHEN, est) : '<div class="list" style="margin-top:14px"><p class="empty">Nothing left here.</p></div>') + doneBox(l.filter(fin), est);
+}
+/* Dates: the family's Google Calendar, and the things that come around again. */
+var dseg = 'up';
+function iso(n) { var t = new Date(); t.setDate(t.getDate() + n); return t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-' + ('0' + t.getDate()).slice(-2); }
+function dt(s) { var a = s.split('-'); return new Date(+a[0], a[1] - 1, +a[2]); }
+function dayName(s) { return s <= iso(0) ? 'Today' : s === iso(1) ? 'Tomorrow' : dt(s).toLocaleDateString('en-US', {weekday: 'long', month: 'long', day: 'numeric'}); }
+function short(s) { return dt(s).toLocaleDateString('en-US', s.slice(0, 4) === iso(0).slice(0, 4) ? {month: 'short', day: 'numeric'} : {month: 'short', day: 'numeric', year: 'numeric'}); }
+function every(s) { return /^1 /.test(s) ? 'Every ' + s.slice(2) : /^\d/.test(s) ? 'Every ' + s : s; }
+function late(x) { return !!x.due && x.due <= iso(0); }
+function soon() {
+  var l = (D.dates || []).filter(function (x) { return x.day <= iso(1); }).slice(0, 4), n = (D.keep || []).filter(late).length;
+  if (!l.length && !n) return '';
+  return '<button class="soon" data-tab="dates">' + l.map(function (x) { return '<span><b>' + dayName(x.day) + (x.time ? ', ' + x.time : '') + '</b> ' + esc(x.what) + '</span>'; }).join('') + (n ? '<span><b>Upkeep</b> ' + n + (n > 1 ? ' things are due' : ' thing is due') + '</span>' : '') + '</button>';
+}
+function evt(x) {
+  if (x.every) return upk(x);
+  var id = 'd' + x.id, o = open[id], m = (x.time ? '<span>' + esc(x.time) + '</span>' : '') + (x.where ? '<span>' + esc(x.where) + '</span>' : '') + (x.rep ? '<span>Repeats</span>' : '');
+  return '<div class="it"><div class="row"><button class="op pad" aria-expanded="' + !!o + '" data-open="' + esc(id) + '"><strong>' + esc(x.what) + '</strong>' + (m ? '<span class="meta">' + m + '</span>' : '') + '</button></div>' +
+    (o ? '<div class="more pad">' + (x.note ? '<p>' + rich(x.note) + '</p>' : '') + (x.where ? '<p><a href="https://www.google.com/maps/search/?api=1&amp;query=' + encodeURIComponent(x.where) + '">Open it in Maps</a></p>' : '') + (/^https:\/\//.test(x.link) ? '<a class="bt" href="' + esc(x.link) + '">Change it in Google Calendar</a>' : '') + '</div>' : '') + '</div>';
+}
+function upk(x) {
+  var id = key('k', x), o = open[id];
+  return '<div class="it"><div class="row"><button class="op pad" aria-expanded="' + !!o + '" data-open="' + id + '"><strong>' + esc(x.what) + '</strong><span class="meta">' + (late(x) ? '<span class="chip c-late">Due ' + short(x.due) + '</span>' : x.due ? '<span>Due ' + short(x.due) + '</span>' : '') + '<span>' + esc(every(x.every)) + '</span>' + chips(x.who) + '</span></button></div>' +
+    (o ? '<div class="more pad"><p>' + (x.last ? 'Last done ' + short(x.last) + '.' : 'Nobody\'s written down when it was last done.') + '</p>' + (x.how ? steps(x.how) : '') + (x.upd ? '<p class="up">' + rich(x.upd) + '</p>' : '') +
+      '<form class="kd" data-kd="' + x.r + '"><input type="date" aria-label="The day it got done" value="' + iso(0) + '" max="' + iso(0) + '"><button class="bt go">Did it</button></form>' +
+      '<div class="act"><select aria-label="Who has it" data-kwho="' + x.r + '">' + opts(WHO, x.who) + '</select><select aria-label="How often" data-kev="' + x.r + '">' + opts(D.evs || [], x.every) + '</select></div>' + note('kNote', x, 'Add a note') + '</div>' : '') + '</div>';
+}
+function vDates() {
+  var ks = D.keep || [], h = '<h1>Dates</h1><div class="seg s2">' + [['up', 'Coming up'], ['keep', 'Upkeep']].map(function (s) { return '<button aria-pressed="' + (dseg === s[0]) + '" data-dseg="' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div>';
+  var bydue = function (a, b) { return a.due < b.due ? -1 : 1; }, od = ks.filter(late).sort(bydue);
+  if (dseg === 'up') {
+    h += '<p class="sub">This is our Google Calendar, Myer\'s Creek. Put something on either one and it shows in both.</p>';
+    if (form === 'd') h += '<form class="form" data-add="dAdd"><label>What is it?<input name="what" maxlength="200" required></label><div class="two"><label>Day<input type="date" name="day" min="' + iso(0) + '" required></label><label>Time, if you know it<input type="time" name="time"></label></div><label>Does it repeat?<select name="rep">' + opts(['Just once', 'Every week', 'Every 2 weeks', 'Every month', 'Every year'], 'Just once') + '</select></label><label>Anything to know<textarea name="note" rows="2"></textarea></label><div class="act"><button class="bt go">Put it on the calendar</button><button type="button" class="bt" data-form="">Cancel</button></div></form>';
+    else h += '<button class="bt add" style="margin-top:0" data-form="d">Add a date</button>';
+    if (!D.dates) h += '<div class="list" style="margin-top:14px"><p class="empty">Google Calendar didn\'t answer. Tap Refresh to try again.</p></div>';
+    if (od.length) h += '<h2>Upkeep that\'s due <span>' + od.length + '</span></h2><div class="list">' + od.map(upk).join('') + '</div>';
+    var l = (D.dates || []).concat(ks.filter(function (x) { return x.due && !late(x) && x.due <= iso(60); }).map(function (x) { var y = Object.assign({}, x); y.day = x.due; return y; }));
+    l.sort(function (a, b) { return a.day < b.day ? -1 : a.day > b.day ? 1 : 0; });
+    return h + groups(l, function (x) { return dayName(x.day); }, null, evt) + (D.dates && !l.length ? '<div class="list" style="margin-top:14px"><p class="empty">Nothing in the next 60 days.</p></div>' : '');
+  }
+  h += '<p class="sub">Things that come around again. Tap one, tap Did it, and the next date sets itself.</p>';
+  if (form === 'k') h += '<form class="form" data-add="kAdd"><label>What is it?<input name="what" maxlength="200" required></label><div class="two"><label>How often<select name="every">' + opts(D.evs || [], 'Not set yet') + '</select></label><label>Last done, if you know<input type="date" name="last" max="' + iso(0) + '"></label></div><label>Who<select name="who">' + opts(WHO, 'Up for grabs') + '</select></label><label>Where it is, the size, who to call<textarea name="how" rows="3"></textarea></label><div class="act"><button class="bt go">Add it</button><button type="button" class="bt" data-form="">Cancel</button></div></form>';
+  else h += '<button class="bt add" style="margin-top:0" data-form="k">Add upkeep</button>';
+  var part = function (n, q) { return q.length ? '<h2>' + n + ' <span>' + q.length + '</span></h2><div class="list">' + q.map(upk).join('') + '</div>' : ''; };
+  return h + part('Due now', od) + part('Next up', ks.filter(function (x) { return x.due && !late(x); }).sort(bydue)) + part('No date yet', ks.filter(function (x) { return !x.due; }));
 }
 function vHouse() {
   var h = '<h1>The house</h1><div class="seg">' + [['jobs','Jobs'],['measure','Measure'],['stuff','Our stuff']].map(function (s) { return '<button aria-pressed="' + (seg === s[0]) + '" data-seg="' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div>';
@@ -371,7 +422,7 @@ function draw() {
   if (D.error) { $('#m').innerHTML = '<h1>It didn\'t load</h1><p>The house list didn\'t answer. Tap Refresh to try again.</p>'; return; }
   $('#nav').hidden = false;
   document.querySelectorAll('nav button').forEach(function (b) { if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-  $('#m').innerHTML = {me: vMe, house: vHouse, estate: vEstate, say: vSay, info: vInfo, ask: vAsk}[tab]();
+  $('#m').innerHTML = {me: vMe, house: vHouse, estate: vEstate, say: vSay, info: vInfo, ask: vAsk, dates: vDates}[tab]();
   small();
 }
 /* Pictures */
@@ -422,11 +473,11 @@ function send(p, undo, after) {
     .then(function (d) { busy--; open1 = 0; if (d.error) take(d); if (!busy) { take(d); if (after) after(); quiet(); } okd = true; toast('Saved'); return okd; })
     .catch(function (e) { busy -= open1; if (undo) undo(); quiet(); toast(/^(That|Your|Say)/.test(e.message) ? e.message : 'That didn\'t save. Check your internet and try again.'); });
 }
-function typing() { return held.say.length && tab === 'say' || held.stuff.length && form === 's' || [].some.call(document.querySelectorAll('form input,form textarea'), function (i) { return i.value.trim(); }); }
+function typing() { return held.say.length && tab === 'say' || held.stuff.length && form === 's' || [].some.call(document.querySelectorAll('form input,form textarea'), function (i) { return i.type !== 'date' && i.value.trim(); }); }
 function quiet() { if (typing()) return; var y = scrollY; draw(); scrollTo(0, y); }
 function load(say) { fetch(URL_ + '?a=data&t=' + encodeURIComponent(T), {credentials: 'omit'}).then(function (r) { return r.json(); }).then(function (d) { if (busy) return; take(d); quiet(); if (say) toast('Up to date'); }).catch(function () { if (say) toast('Couldn\'t refresh. Check your internet and try again.'); }); }
 function by(l, r) { return l.filter(function (x) { return x.r == r; })[0]; }
-var SRC = {j: 'jobs', p: 'priv', m: 'measure', s: 'stuff'};
+var SRC = {j: 'jobs', p: 'priv', m: 'measure', s: 'stuff', k: 'keep'};
 document.addEventListener('click', function (e) {
   var b = e.target.closest('button'); if (!b) return; var d = b.dataset, x, old;
   if (b.id === 'rf') return load(true);
@@ -442,6 +493,7 @@ document.addEventListener('click', function (e) {
   else if (d.iseg) { iseg = d.iseg; draw(); scrollTo(0, 0); }
   else if (d.fresh) { chat = []; draw(); scrollTo(0, 0); }
   else if (d.seg) { seg = d.seg; form = ''; showDone = false; draw(); }
+  else if (d.dseg) { dseg = d.dseg; form = ''; draw(); scrollTo(0, 0); }
   else if (d.f) { who = d.f; var sl = $('.fil').scrollLeft; draw(); $('.fil').scrollLeft = sl; }
   else if (d.open) { open[d.open] = !open[d.open]; quiet2(); }
   else if (d.x === 'done') { showDone = !showDone; quiet2(); }
@@ -454,13 +506,14 @@ document.addEventListener('change', function (e) {
   var s = e.target, d = s.dataset, x, f, a;
   if (d.pk) return gotPics(s);
   if (d.give) { if (!s.value) return; x = by(D.priv, d.give); var was = x.own, to = s.value; x.own = to; quiet2(); return send({a: 'pGive', r: x.r, own: was, what: x.what, v: to}, function () { x.own = was; }); }
-  if (d.who) { x = by(D.jobs, d.who); f = 'who'; a = 'jobWho'; } else if (d.when) { x = by(D.jobs, d.when); f = 'when'; a = 'jobWhen'; } else if (d.pick) { x = by(D.stuff, d.pick); f = 'pick'; a = 'sPick'; } else return;
+  if (d.who) { x = by(D.jobs, d.who); f = 'who'; a = 'jobWho'; } else if (d.when) { x = by(D.jobs, d.when); f = 'when'; a = 'jobWhen'; } else if (d.pick) { x = by(D.stuff, d.pick); f = 'pick'; a = 'sPick'; } else if (d.kwho) { x = by(D.keep, d.kwho); f = 'who'; a = 'kWho'; } else if (d.kev) { x = by(D.keep, d.kev); f = 'every'; a = 'kEvery'; } else return;
   var old = x[f]; x[f] = s.value; quiet2(); send({a: a, r: x.r, what: x.what, v: x[f]}, function () { x[f] = old; });
 });
 document.addEventListener('submit', function (e) {
   e.preventDefault(); var f = e.target, d = f.dataset, i, x, v, bt = f.querySelector('.bt');
   if (d.ask) { v = $('#ask').value; $('#ask').value = ''; askNow(v); }
   else if (d.send) { v = $('#say').value.trim(); if (!v) return; say.t = v; bt = f.querySelector('.go'); bt.disabled = true; bt.textContent = 'Sending'; send({a: 'say', v: v, about: say.about, mine: say.to === 'mine', pics: held.say}, null, function () { held.say = []; if (say.about === 'Needs doing') { seg = 'jobs'; who = 'All'; } say = {t: '', about: 'Needs doing', to: 'house'}; $('#say').value = ''; }).then(function () { if (f.isConnected) { bt.disabled = false; bt.textContent = 'Send'; } }); }
+  else if (d.kd) { i = f.querySelector('input'); x = by(D.keep, d.kd); if (!i.value) return; bt.disabled = true; bt.textContent = 'Saving'; send({a: 'kDone', r: x.r, what: x.what, day: i.value}).then(function () { if (f.isConnected) { bt.disabled = false; bt.textContent = 'Did it'; } }); }
   else if (d.note) { i = f.querySelector('input'); v = i.value.trim(); if (!v) return; x = by(D[SRC[d.note.charAt(0)]], d.r); bt.disabled = true; bt.textContent = 'Saving'; send({a: d.note, r: x.r, own: x.own, what: x.what, v: v}, null, function () { i.value = ''; }).then(function () { if (f.isConnected) { bt.disabled = false; bt.textContent = 'Save'; } }); }
   else if (d.add) { var p = {a: d.add}; new FormData(f).forEach(function (val, k) { p[k] = val; }); if (!p.what.trim()) return; if (d.add === 'sAdd') p.pics = held.stuff; bt.disabled = true; bt.textContent = 'Saving'; send(p, null, function () { form = ''; f.reset(); if (d.add === 'sAdd') held.stuff = []; }).then(function () { if (f.isConnected) { bt.disabled = false; } }); }
 });
