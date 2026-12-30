@@ -55,6 +55,8 @@ h2 span{color:var(--mut);font-weight:400}
 .more{padding:0 16px 16px 52px}
 .more.pad{padding-left:16px}
 .more p{margin:0 0 10px;white-space:pre-line;overflow-wrap:anywhere}
+.how p{margin:0 0 6px}.how a[href^="tel:"]{white-space:nowrap}.how .gap{display:block;height:8px}.how .st{display:flex;gap:10px}.how .st b{flex:0 0 1.3em;text-align:right;color:var(--mut)}.how .st span{flex:1;min-width:0}.how{margin-bottom:12px}
+.em{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 12px;background:var(--bg)}
 .more .up{border-left:3px solid var(--line);padding-left:10px;color:var(--mut);font-size:15px}
 a{color:var(--blue);text-underline-offset:2px}
 .act{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
@@ -173,8 +175,17 @@ var WHO = D.whos || [], PPL = D.ppl || [];
 var $ = function (s) { return document.querySelector(s); };
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function rich(s) {
-  return esc(s).replace(/(https?:\/\/[^\s<]+[^\s<.,)])|([\w.+-]+@[\w-]+\.[\w.]*\w)|(\b\d{3}-\d{3}-\d{4}\b)|(\b[a-z]{3,20}\.(?:com|org|gov)(?:\/[a-z]+)?\b)/g, function (m, u, e, p, d) {
-    return u ? '<a href="' + u + '">' + u + '</a>' : e ? '<a href="mailto:' + e + '">' + e + '</a>' : p ? '<a href="tel:' + p.replace(/-/g, '') + '">' + p + '</a>' : '<a href="https://' + d + '">' + d + '</a>'; });
+  return esc(s).replace(/(https?:\/\/[^\s<]+[^\s<.,)])|([\w.+-]+@[\w-]+\.[\w.]*\w)|(\b\d{3}-\d{3}-\d{4}\b)|(\b\d{2,5} [A-Z][^,\n<]{3,50}, [A-Z][A-Za-z ]+, TX \d{5})|(\b[a-z]{3,20}\.(?:com|org|gov)(?:\/[a-z]+)?\b)/g, function (m, u, e, p, a, d) {
+    if (u) { var n = /google\.com\/maps/.test(u) ? 'Open in Maps' : /mail\.google\.com/.test(u) ? 'Open your drafts' : u.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''); return '<a href="' + u + '">' + (n.length > 42 ? n.slice(0, 40).replace(/\/[^\/]*$/, '') : n) + '</a>'; }
+    return e ? '<a href="mailto:' + e + '">' + e + '</a>' : p ? '<a href="tel:' + p.replace(/-/g, '') + '">' + p + '</a>' : a ? '<a href="https://www.google.com/maps/search/?api=1&amp;query=' + encodeURIComponent(a.replace(/&amp;/g, '&')) + '">' + a + '</a>' : '<a href="https://' + d + '">' + d + '</a>'; });
+}
+/* A job's steps: "1. " lines get a number, "Call: " lines a bold word, and a block that starts "Email to send" gets a button that opens it ready to go. */
+function steps(s) {
+  s = String(s || ''); var m = /(?:^|\n)Email to send\nTo: *(\S+)\nSubject: *(.+)\n([\s\S]+)$/.exec(s), body = m ? s.slice(0, m.index) : s;
+  return '<div class="how">' + body.trim().split('\n').map(function (l) {
+    var n = /^(\d{1,2})\. (.+)$/.exec(l), b = /^([A-Z][A-Za-z0-9' ,]{1,44}):(?: (.*))?$/.exec(l);
+    return !l.trim() ? '<i class="gap"></i>' : n ? '<p class="st"><b>' + n[1] + '</b><span>' + rich(n[2]) + '</span></p>' : b ? '<p><strong>' + esc(b[1]) + (b[2] ? ':</strong> ' + rich(b[2]) : '</strong>') + '</p>' : '<p>' + rich(l) + '</p>';
+  }).join('') + '</div>' + (m ? '<div class="em"><p><strong>The email, ready to go</strong></p><p>To ' + esc(m[1]) + '<br>' + esc(m[2]) + '</p><p>' + esc(m[3].trim()) + '</p><a class="bt go" href="mailto:' + esc(m[1]) + '?subject=' + encodeURIComponent(m[2]) + '&amp;body=' + encodeURIComponent(m[3].trim().replace(/\n/g, '\r\n')) + '">Open it in my email</a></div>' : '');
 }
 function chips(w) {
   if (!w || w === 'Up for grabs') return '<span class="chip c-up">Up for grabs</span>';
@@ -200,7 +211,7 @@ function job(x) {
   var id = key('j', x), o = open[id];
   return '<div class="it' + (x.done ? ' dn' : '') + '"><div class="row">' + ck('jobDone', x) +
     '<button class="op" aria-expanded="' + !!o + '" data-open="' + id + '"><strong>' + esc(x.what) + '</strong><span class="meta">' + chips(x.who) + (x.area ? '<span>' + esc(x.area) + '</span>' : '') + (x.who === 'Up for grabs' && x.fit ? '<span>Good fit: ' + esc(x.fit) + '</span>' : '') + np('j', x) + '</span></button></div>' +
-    (o ? '<div class="more">' + (x.how ? '<p>' + rich(x.how) + '</p>' : '') + (x.upd ? '<p class="up">' + rich(x.upd) + '</p>' : '') +
+    (o ? '<div class="more">' + (x.how ? steps(x.how) : '') + (x.upd ? '<p class="up">' + rich(x.upd) + '</p>' : '') +
       '<div class="act">' + (x.who === 'Up for grabs' ? '<button class="bt go" data-take="' + x.r + '">I\'ll take it</button>' : '') +
       '<select aria-label="Who has it" data-who="' + x.r + '">' + opts(WHO, x.who) + '</select><select aria-label="When" data-when="' + x.r + '">' + opts(WHEN, x.when) + '</select></div>' + note('jobNote', x, 'Add an update') + pix('j', x) + '</div>' : '') + '</div>';
 }
@@ -209,7 +220,7 @@ function helpers(x) { var l = []; (x.upd || '').split('\n').forEach(function (s)
 function pri(x) {
   var id = key('p', x), o = open[id], my = x.own === D.user, hs = x.done ? [] : helpers(x);
   return '<div class="it' + (x.done ? ' dn' : '') + '"><div class="row">' + (my ? ck('pDone', x) : '<span class="ck" role="img" aria-label="' + (x.done ? 'Done' : 'Not done') + '"><i' + (x.done ? ' class="on"' : ' class="no"') + '></i></span>') + '<button class="op" aria-expanded="' + !!o + '" data-open="' + id + '"><strong>' + esc(x.what) + '</strong>' + (hs.length || picsOf('p', x).length ? '<span class="meta">' + hs.map(function (n) { return '<span class="chip c-' + n + '">' + n + ' can help</span>'; }).join('') + np('p', x) + '</span>' : '') + '</button></div>' +
-    (o ? '<div class="more">' + (x.how ? '<p>' + rich(x.how) + '</p>' : '') + (/^https:\/\//.test(x.link) ? '<p><a class="bt" href="' + esc(x.link) + '">Open the page</a></p>' : '') + (x.upd ? '<p class="up">' + rich(x.upd) + '</p>' : '') +
+    (o ? '<div class="more">' + (x.how ? steps(x.how) : '') + (/^https:\/\//.test(x.link) ? '<p><a class="bt" href="' + esc(x.link) + '">Open the page</a></p>' : '') + (x.upd ? '<p class="up">' + rich(x.upd) + '</p>' : '') +
       (!my && !x.done && hs.indexOf(D.user) < 0 ? '<div class="act"><button class="bt go" data-help="' + x.r + '">I can help</button></div>' : '') +
       (my && !x.done && !x.grp ? '<div class="act"><select aria-label="Hand it to somebody" data-give="' + x.r + '"><option value="">Hand it to</option>' + PPL.filter(function (n) { return n !== D.user; }).map(function (n) { return '<option>' + n + '</option>'; }).join('') + '</select></div>' : '') +
       (x.grp ? '' : note('pNote', x, 'Add a note') + pix('p', x)) + '</div>' : '') + '</div>';
