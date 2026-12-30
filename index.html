@@ -275,9 +275,11 @@ function vMe() {
   if (my) h += form === 'p' ? '<form class="form" data-add="pAdd"><label>What is it?<input name="what" maxlength="200" required></label><label>When<select name="when">' + opts(WHEN, 'January') + '</select></label><label>Anything to remember<textarea name="how" rows="2"></textarea></label><div class="act"><button class="bt go">Add it</button><button type="button" class="bt" data-form="">Cancel</button></div></form>' : '<button class="bt add" data-form="p">Add something to your list</button>';
   return h + '</section>';
 }
+/* part comes from the sheet's Part column. Until the back end sends it, everything that isn't Lock it down is an estate item. */
 var EST = 'Nina\'s estate';
+function isE(x) { return x.part === undefined ? x.grp === EST || !x.grp : x.part === EST; }
 function vEstate() {
-  var all = D.priv.filter(function (x) { return x.grp === EST; }), n = function (w) { return all.filter(function (x) { return !x.done && (w === 'All' || x.own === w); }).length; }, w = look || 'All', l = all.filter(function (x) { return w === 'All' || x.own === w; }), o = l.filter(live);
+  var all = D.priv.filter(isE), n = function (w) { return all.filter(function (x) { return !x.done && (w === 'All' || x.own === w); }).length; }, w = look || 'All', l = all.filter(function (x) { return w === 'All' || x.own === w; }), o = l.filter(live);
   var ws = ['All'].concat(PPL.filter(function (p) { return all.some(function (x) { return x.own === p; }); }));
   return '<h1>Nina\'s estate</h1><p class="sub">Everything left to do, and who has it. Tap one for the steps, or to add what you found out.</p><div class="fil">' + ws.map(function (p) { return '<button aria-pressed="' + (w === p) + '" data-look="' + p + '">' + p + ' ' + n(p) + '</button>'; }).join('') + '</div>' +
     (o.length ? groups(o, function (x) { return x.when; }, WHEN, est) : '<div class="list" style="margin-top:14px"><p class="empty">Nothing left here.</p></div>') + doneBox(l.filter(fin), est);
