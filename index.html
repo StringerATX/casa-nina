@@ -159,7 +159,9 @@ label.bt:focus-within{outline:3px solid var(--blue);outline-offset:2px}
 var IOS = /iPhone|iPad|iPod/.test(navigator.userAgent), K = (/[#&]k=([0-9a-f]{64})/.exec(location.hash) || [])[1] || '';
 try { if (K) localStorage.setItem('casa_k', K); else K = localStorage.getItem('casa_k') || (/(?:^|; )casa_k=([0-9a-f]{64})/.exec(document.cookie) || [])[1] || ''; } catch (e) {}
 if (K) document.cookie = 'casa_k=' + K + '; max-age=315360000; path=' + location.pathname + '; secure; samesite=strict';
-if (K && location.hash && !IOS) history.replaceState(null, '', location.pathname);
+/* The phone widget opens one page or one job: ?go=ask, ?go=say or ?job=12 (the row on the house list). */
+var GO = (/[?&]go=(ask|say|house)\b/.exec(location.search) || [])[1] || '', JOB = +(/[?&]job=(\d+)/.exec(location.search) || [])[1] || 0;
+if (K && (location.hash || GO || JOB) && !IOS) history.replaceState(null, '', location.pathname);
 var D = {user: null, t: K, url: "https://script.google.com/macros/s/AKfycbwJ6oaJ7JqDtGetIb6aGB0FF_cZPVGUmy9PKEzl-QfS7KUSVq-dk2G3LcPV4x1FbU_O/exec"};
 
 </script>
@@ -456,7 +458,7 @@ function start() {
   $('#m').innerHTML = '<p class="sub" style="margin-top:22px">Opening the house list.</p>';
   fetch(URL_, {method: 'POST', credentials: 'omit', body: JSON.stringify({a: 'data', t: K})}).then(function (r) { return r.json(); }).then(function (d) {
     if (d.error === 'link') { try { localStorage.removeItem('casa_k'); } catch (e) {} return door('This link stopped working. Ask Mac for a new one.'); }
-    if (d.error) throw 0; $('#rf').hidden = false; take(d); PPL = D.ppl; WHO = D.whos; draw();
+    if (d.error) throw 0; $('#rf').hidden = false; take(d); PPL = D.ppl; WHO = D.whos; var gj = JOB && by(D.jobs, JOB); if (GO) tab = GO; if (gj) { tab = 'house'; seg = 'jobs'; who = 'All'; showDone = !!gj.done; open[key('j', gj)] = 1; } draw(); if (gj) { var ge = document.querySelector('[data-open="' + key('j', gj) + '"]'); if (ge) ge.scrollIntoView({block: 'center'}); } GO = ''; JOB = 0;
   }).catch(function () { $('#m').innerHTML = '<h1>It didn\'t load</h1><p>Check your internet, then try again.</p><button class="bt go" id="again">Try again</button>'; $('#again').onclick = start; });
 }
 start();
