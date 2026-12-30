@@ -87,8 +87,8 @@ select,input,textarea{border:1px solid var(--line);background:var(--card);border
 .form label{font-size:15px;font-weight:600;display:grid;gap:4px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
-nav div{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
-nav button{border:0;background:none;min-height:62px;font-size:14px;font-weight:600;color:var(--mut);display:grid;justify-items:center;align-content:center;gap:2px}
+nav div{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr)}
+nav button{border:0;background:none;min-height:62px;padding:0;font-size:13px;font-weight:600;color:var(--mut);display:grid;justify-items:center;align-content:center;gap:2px}
 nav svg{width:24px;height:24px}
 nav .nb{width:30px;height:30px;margin:-4px 0 -2px;object-fit:contain}
 nav button[aria-current=page]{color:var(--cedar)}
@@ -150,6 +150,7 @@ label.bt:focus-within{outline:3px solid var(--blue);outline-offset:2px}
 <nav id="nav" hidden><div>
 <button data-tab="me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l2 2 3-4M4 16l2 2 3-4M13 6h7M13 17h7"/></svg>My list</button>
 <button data-tab="house"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7M5 10v10h14V10"/></svg>House</button>
+<button data-tab="estate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h6l2 3h10v10H3z"/><path d="M8 14h8"/></svg>Estate</button>
 <button data-tab="ask"><img alt="" class="nb">Pinta</button>
 <button data-tab="say"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M12 8v5M9.5 10.5h5"/></svg>Say it</button>
 <button data-tab="info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.1"/></svg>Info</button>
@@ -162,7 +163,7 @@ var IOS = /iPhone|iPad|iPod/.test(navigator.userAgent), K = (/[#&]k=([0-9a-f]{64
 try { if (K) localStorage.setItem('casa_k', K); else K = localStorage.getItem('casa_k') || (/(?:^|; )casa_k=([0-9a-f]{64})/.exec(document.cookie) || [])[1] || ''; } catch (e) {}
 if (K) document.cookie = 'casa_k=' + K + '; max-age=315360000; path=' + location.pathname + '; secure; samesite=strict';
 /* The phone widget opens one page or one job: ?go=ask, ?go=say or ?job=12 (the row on the house list). */
-var GO = (/[?&]go=(ask|say|house)\b/.exec(location.search) || [])[1] || '', JOB = +(/[?&]job=(\d+)/.exec(location.search) || [])[1] || 0;
+var GO = (/[?&]go=(ask|say|house|estate)\b/.exec(location.search) || [])[1] || '', JOB = +(/[?&]job=(\d+)/.exec(location.search) || [])[1] || 0;
 if (K && (location.hash || GO || JOB) && !IOS) history.replaceState(null, '', location.pathname);
 var D = {user: null, t: K, url: "https://script.google.com/macros/s/AKfycbwJ6oaJ7JqDtGetIb6aGB0FF_cZPVGUmy9PKEzl-QfS7KUSVq-dk2G3LcPV4x1FbU_O/exec"};
 
@@ -217,13 +218,14 @@ function job(x) {
 }
 var HELP = 'I can help with this.';
 function helpers(x) { var l = []; (x.upd || '').split('\n').forEach(function (s) { var m = /^(\w+) \d+\/\d+\. I can help with this\.$/.exec(s); if (m && m[1] !== x.own && l.indexOf(m[1]) < 0) l.push(m[1]); }); return l; }
-function pri(x) {
+function est(x) { return pri(x, 'own'); }
+function pri(x, tag) {
   var id = key('p', x), o = open[id], my = x.own === D.user, hs = x.done ? [] : helpers(x);
-  return '<div class="it' + (x.done ? ' dn' : '') + '"><div class="row">' + (my ? ck('pDone', x) : '<span class="ck" role="img" aria-label="' + (x.done ? 'Done' : 'Not done') + '"><i' + (x.done ? ' class="on"' : ' class="no"') + '></i></span>') + '<button class="op" aria-expanded="' + !!o + '" data-open="' + id + '"><strong>' + esc(x.what) + '</strong>' + (hs.length || picsOf('p', x).length ? '<span class="meta">' + hs.map(function (n) { return '<span class="chip c-' + n + '">' + n + ' can help</span>'; }).join('') + np('p', x) + '</span>' : '') + '</button></div>' +
+  return '<div class="it' + (x.done ? ' dn' : '') + '"><div class="row">' + (my ? ck('pDone', x) : '<span class="ck" role="img" aria-label="' + (x.done ? 'Done' : 'Not done') + '"><i' + (x.done ? ' class="on"' : ' class="no"') + '></i></span>') + '<button class="op" aria-expanded="' + !!o + '" data-open="' + id + '"><strong>' + esc(x.what) + '</strong>' + (tag === 'own' || hs.length || picsOf('p', x).length ? '<span class="meta">' + (tag === 'own' ? chips(x.own) : '') + hs.map(function (n) { return '<span class="chip c-' + n + '">' + n + ' can help</span>'; }).join('') + np('p', x) + '</span>' : '') + '</button></div>' +
     (o ? '<div class="more">' + (x.how ? steps(x.how) : '') + (/^https:\/\//.test(x.link) ? '<p><a class="bt" href="' + esc(x.link) + '">Open the page</a></p>' : '') + (x.upd ? '<p class="up">' + rich(x.upd) + '</p>' : '') +
       (!my && !x.done && hs.indexOf(D.user) < 0 ? '<div class="act"><button class="bt go" data-help="' + x.r + '">I can help</button></div>' : '') +
       (my && !x.done && !x.grp ? '<div class="act"><select aria-label="Hand it to somebody" data-give="' + x.r + '"><option value="">Hand it to</option>' + PPL.filter(function (n) { return n !== D.user; }).map(function (n) { return '<option>' + n + '</option>'; }).join('') + '</select></div>' : '') +
-      (x.grp ? '' : note('pNote', x, 'Add a note') + pix('p', x)) + '</div>' : '') + '</div>';
+      (x.grp === EST ? note('pNote', x, 'Add an update') : x.grp ? '' : note('pNote', x, 'Add a note') + pix('p', x)) + '</div>' : '') + '</div>';
 }
 function mea(x) {
   var id = key('m', x), o = open[id];
@@ -272,6 +274,13 @@ function vMe() {
   if (pd.length) h += doneBox(pd, pri);
   if (my) h += form === 'p' ? '<form class="form" data-add="pAdd"><label>What is it?<input name="what" maxlength="200" required></label><label>When<select name="when">' + opts(WHEN, 'January') + '</select></label><label>Anything to remember<textarea name="how" rows="2"></textarea></label><div class="act"><button class="bt go">Add it</button><button type="button" class="bt" data-form="">Cancel</button></div></form>' : '<button class="bt add" data-form="p">Add something to your list</button>';
   return h + '</section>';
+}
+var EST = 'Nina\'s estate';
+function vEstate() {
+  var all = D.priv.filter(function (x) { return x.grp === EST; }), n = function (w) { return all.filter(function (x) { return !x.done && (w === 'All' || x.own === w); }).length; }, w = look || 'All', l = all.filter(function (x) { return w === 'All' || x.own === w; }), o = l.filter(live);
+  var ws = ['All'].concat(PPL.filter(function (p) { return all.some(function (x) { return x.own === p; }); }));
+  return '<h1>Nina\'s estate</h1><p class="sub">Everything left to do, and who has it. Tap one for the steps, or to add what you found out.</p><div class="fil">' + ws.map(function (p) { return '<button aria-pressed="' + (w === p) + '" data-look="' + p + '">' + p + ' ' + n(p) + '</button>'; }).join('') + '</div>' +
+    (o.length ? groups(o, function (x) { return x.when; }, WHEN, est) : '<div class="list" style="margin-top:14px"><p class="empty">Nothing left here.</p></div>') + doneBox(l.filter(fin), est);
 }
 function vHouse() {
   var h = '<h1>The house</h1><div class="seg">' + [['jobs','Jobs'],['measure','Measure'],['stuff','Our stuff']].map(function (s) { return '<button aria-pressed="' + (seg === s[0]) + '" data-seg="' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div>';
@@ -360,7 +369,7 @@ function draw() {
   if (D.error) { $('#m').innerHTML = '<h1>It didn\'t load</h1><p>The house list didn\'t answer. Tap Refresh to try again.</p>'; return; }
   $('#nav').hidden = false;
   document.querySelectorAll('nav button').forEach(function (b) { if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-  $('#m').innerHTML = {me: vMe, house: vHouse, say: vSay, info: vInfo, ask: vAsk}[tab]();
+  $('#m').innerHTML = {me: vMe, house: vHouse, estate: vEstate, say: vSay, info: vInfo, ask: vAsk}[tab]();
   small();
 }
 /* Pictures */
