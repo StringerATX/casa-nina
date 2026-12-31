@@ -304,9 +304,11 @@ function soon() {
   if (!l.length && !n) return '';
   return '<button class="soon" data-tab="dates">' + l.map(function (x) { return '<span><b>' + dayName(x.day) + (x.time ? ', ' + x.time : '') + '</b> ' + esc(x.what) + '</span>'; }).join('') + (n ? '<span><b>Upkeep</b> ' + n + (n > 1 ? ' things are due' : ' thing is due') + '</span>' : '') + '</button>';
 }
+var CART = 'In the H-E-B cart';
+function shelf(x) { return x.cart && x.store === 'H-E-B' ? CART : x.store; }
 function buys() {
   if (!D.buy) return '';
-  var g = {}, l = D.buy.filter(live); l.forEach(function (x) { g[x.store] = (g[x.store] || 0) + 1; });
+  var g = {}, l = D.buy.filter(live); l.forEach(function (x) { var k = shelf(x); g[k] = (g[k] || 0) + 1; });
   return '<button class="soon buy" data-buy="1"><span><b>Shopping</b> ' + (l.length ? Object.keys(g).map(function (k) { return '<i>' + esc(k) + ' ' + g[k] + '</i>'; }).join(', ') : 'Nothing on it. Tap to add.') + '</span></button>';
 }
 /* A tap looks the item up at the store. Nobody but the person at the store's page can put it in the cart. */
@@ -314,7 +316,7 @@ var FIND = {'H-E-B': 'https://www.heb.com/search?q=', 'Home Depot': 'https://www
 function buy(x) {
   var id = key('b', x), o = open[id], m = [x.qty, x.use].filter(Boolean).map(function (v) { return '<span>' + esc(v) + '</span>'; }).join('');
   return '<div class="it' + (x.done ? ' dn' : '') + '"><div class="row">' + ck('bGot', x) + '<button class="op" aria-expanded="' + !!o + '" data-open="' + id + '"><strong>' + esc(x.what) + '</strong><span class="meta">' + m + chips(x.who) + '</span></button></div>' +
-    (o ? '<div class="more">' + (FIND[x.store] ? '<a class="bt" target="_blank" rel="noopener" href="' + FIND[x.store] + encodeURIComponent(x.what) + '">Find it at ' + esc(x.store) + '</a>' : '') + (x.upd ? '<p class="up">' + rich(x.upd) + '</p>' : '') +
+    (o ? '<div class="more">' + (FIND[x.store] ? '<a class="bt" target="_blank" rel="noopener" href="' + FIND[x.store] + encodeURIComponent(x.what) + '">Find it at ' + esc(x.store) + '</a>' : '') + (x.cart ? '<p style="margin-top:10px">In the cart ' + esc(x.cart) + '</p>' : '') + (x.upd ? '<p class="up">' + rich(x.upd) + '</p>' : '') +
       '<div class="act"><select aria-label="Where to buy it" data-bst="' + x.r + '">' + opts(D.stores, x.store) + '</select></div>' + note('bNote', x, 'Add a note') + '</div>' : '') + '</div>';
 }
 function evt(x) {
@@ -364,7 +366,9 @@ function vHouse() {
     var bl = D.buy || [];
     h += '<p class="sub">Small things to pick up. Add it here or tell Pinta. Check it off when you\'ve got it.</p>';
     h += form === 'b' ? '<form class="form" data-add="bAdd"><label>What do we need?<input name="what" maxlength="200" required></label><div class="two"><label>Where to buy<select name="store">' + opts(D.stores || [], shop) + '</select></label><label>How many<input name="qty" maxlength="40"></label></div><label>What it\'s for<input name="use" maxlength="200"></label><div class="act"><button class="bt go">Add it</button><button type="button" class="bt" data-form="">Close</button></div></form>' : '<button class="bt add" style="margin-top:0" data-form="b">Add something to buy</button>';
-    h += bl.some(live) ? groups(bl.filter(live), function (x) { return x.store; }, D.stores, buy) : '<div class="list" style="margin-top:14px"><p class="empty">Nothing to buy right now.</p></div>';
+    var hb = bl.filter(function (x) { return !x.done && x.store === 'H-E-B'; }), inn = hb.filter(function (x) { return x.cart; }).length;
+    if (hb.length) h += '<div class="list" style="margin-top:14px"><p class="empty">' + (inn ? inn + ' in the H-E-B cart' + (hb.length > inn ? ', ' + (hb.length - inn) + ' not in there yet.' : '. Check it over and buy it.') : hb.length + ' for H-E-B, not in the cart yet.') + '</p>' + (inn ? '<a class="bt go" style="margin:0 16px 16px" target="_blank" rel="noopener" href="https://www.heb.com/cart">Open the H-E-B cart</a>' : '') + '</div>';
+    h += bl.some(live) ? groups(bl.filter(live), shelf, [CART].concat(D.stores), buy) : '<div class="list" style="margin-top:14px"><p class="empty">Nothing to buy right now.</p></div>';
     h += doneBox(bl.filter(fin), buy);
   } else if (seg === 'measure') {
     var m = D.measure.filter(live);
