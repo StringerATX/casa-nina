@@ -132,6 +132,7 @@ label.bt:focus-within{outline:3px solid var(--blue);outline-offset:2px}
 .bar i{display:block;height:100%;background:var(--blue)}
 .nx{color:var(--blue);font-weight:600}
 .soon{display:block;width:100%;text-align:left;border:0;border-radius:14px;background:var(--sunT);color:var(--ink);padding:12px 16px;margin:0 0 12px;min-height:44px}
+.soon+.soon{margin-top:-4px}.soon.buy{background:var(--card)}.soon.buy b{color:var(--ink)}.soon i{font-style:normal;white-space:nowrap}
 .soon span{display:block}.soon b{color:var(--sun)}
 .c-late{background:var(--blaT);color:var(--bla)}
 .kd{display:flex;gap:8px;margin:2px 0 8px}.kd input{flex:1;min-width:0}
@@ -167,8 +168,8 @@ label.bt:focus-within{outline:3px solid var(--blue);outline-offset:2px}
 var IOS = /iPhone|iPad|iPod/.test(navigator.userAgent), K = (/[#&]k=([0-9a-f]{64})/.exec(location.hash) || [])[1] || '';
 try { if (K) localStorage.setItem('casa_k', K); else K = localStorage.getItem('casa_k') || (/(?:^|; )casa_k=([0-9a-f]{64})/.exec(document.cookie) || [])[1] || ''; } catch (e) {}
 if (K) document.cookie = 'casa_k=' + K + '; max-age=315360000; path=' + location.pathname + '; secure; samesite=strict';
-/* The phone widget opens one page or one job: ?go=ask, ?go=say, ?go=dates or ?job=12 (the row on the house list). */
-var GO = (/[?&]go=(ask|say|house|estate|dates)\b/.exec(location.search) || [])[1] || '', JOB = +(/[?&]job=(\d+)/.exec(location.search) || [])[1] || 0;
+/* The phone widget opens one page or one job: ?go=ask, ?go=say, ?go=dates, ?go=buy or ?job=12 (the row on the house list). */
+var GO = (/[?&]go=(ask|say|house|estate|dates|buy)\b/.exec(location.search) || [])[1] || '', JOB = +(/[?&]job=(\d+)/.exec(location.search) || [])[1] || 0;
 if (K && (location.hash || GO || JOB) && !IOS) history.replaceState(null, '', location.pathname);
 var D = {user: null, t: K, url: "https://script.google.com/macros/s/AKfycbwJ6oaJ7JqDtGetIb6aGB0FF_cZPVGUmy9PKEzl-QfS7KUSVq-dk2G3LcPV4x1FbU_O/exec"};
 
@@ -259,7 +260,7 @@ function vMe() {
   var all = D.priv.filter(function (x) { return x.own === me; }), p = all.filter(live), pd = all.filter(fin);
   var h = '<h1>' + esc(me) + '\'s list</h1><div class="seg s4" role="group" aria-label="Whose list">' + [D.user].concat(PPL.filter(function (n) { return n !== D.user; })).map(function (n) { return '<button aria-pressed="' + (n === me) + '" data-look="' + n + '">' + n + '</button>'; }).join('') + '</div>' +
     '<div class="seg s2"><button aria-pressed="' + (mine === 'house') + '" data-mine="house">House ' + l.length + '</button><button aria-pressed="' + (mine === 'priv') + '" data-mine="priv">Everything else ' + p.length + '</button></div>';
-  if (my) h = soon() + h;
+  if (my) h = soon() + buys() + h;
   if (mine === 'house') {
   h += '<p class="sub">' + (my ? 'Your jobs around the house.' : esc(me) + '\'s jobs around the house.') + ' All four of us can see all four lists.</p>';
   h += l.length ? groups(l, function (x) { return x.when; }, WHEN, job) : '<div class="list"><p class="empty">' + (my ? 'Nothing with your name on it yet. Pick something below, or look under House.' : 'Nothing with ' + esc(me) + '\'s name on it right now.') + '</p></div>';
@@ -303,6 +304,19 @@ function soon() {
   if (!l.length && !n) return '';
   return '<button class="soon" data-tab="dates">' + l.map(function (x) { return '<span><b>' + dayName(x.day) + (x.time ? ', ' + x.time : '') + '</b> ' + esc(x.what) + '</span>'; }).join('') + (n ? '<span><b>Upkeep</b> ' + n + (n > 1 ? ' things are due' : ' thing is due') + '</span>' : '') + '</button>';
 }
+function buys() {
+  if (!D.buy) return '';
+  var g = {}, l = D.buy.filter(live); l.forEach(function (x) { g[x.store] = (g[x.store] || 0) + 1; });
+  return '<button class="soon buy" data-buy="1"><span><b>Shopping</b> ' + (l.length ? Object.keys(g).map(function (k) { return '<i>' + esc(k) + ' ' + g[k] + '</i>'; }).join(', ') : 'Nothing on it. Tap to add.') + '</span></button>';
+}
+/* A tap looks the item up at the store. Nobody but the person at the store's page can put it in the cart. */
+var FIND = {'H-E-B': 'https://www.heb.com/search?q=', 'Home Depot': 'https://www.homedepot.com/s/', 'Lowe\'s': 'https://www.lowes.com/search?searchTerm=', 'Tractor Supply': 'https://www.tractorsupply.com/tsc/search/'};
+function buy(x) {
+  var id = key('b', x), o = open[id], m = [x.qty, x.use].filter(Boolean).map(function (v) { return '<span>' + esc(v) + '</span>'; }).join('');
+  return '<div class="it' + (x.done ? ' dn' : '') + '"><div class="row">' + ck('bGot', x) + '<button class="op" aria-expanded="' + !!o + '" data-open="' + id + '"><strong>' + esc(x.what) + '</strong><span class="meta">' + m + chips(x.who) + '</span></button></div>' +
+    (o ? '<div class="more">' + (FIND[x.store] ? '<a class="bt" target="_blank" rel="noopener" href="' + FIND[x.store] + encodeURIComponent(x.what) + '">Find it at ' + esc(x.store) + '</a>' : '') + (x.upd ? '<p class="up">' + rich(x.upd) + '</p>' : '') +
+      '<div class="act"><select aria-label="Where to buy it" data-bst="' + x.r + '">' + opts(D.stores, x.store) + '</select></div>' + note('bNote', x, 'Add a note') + '</div>' : '') + '</div>';
+}
 function evt(x) {
   if (x.every) return upk(x);
   var id = 'd' + x.id, o = open[id], m = (x.time ? '<span>' + esc(x.time) + '</span>' : '') + (x.where ? '<span>' + esc(x.where) + '</span>' : '') + (x.rep ? '<span>Repeats</span>' : '');
@@ -335,8 +349,9 @@ function vDates() {
   var part = function (n, q) { return q.length ? '<h2>' + n + ' <span>' + q.length + '</span></h2><div class="list">' + q.map(upk).join('') + '</div>' : ''; };
   return h + part('Due now', od) + part('Next up', ks.filter(function (x) { return x.due && !late(x); }).sort(bydue)) + part('No date yet', ks.filter(function (x) { return !x.due; }));
 }
+var shop = 'Home Depot';
 function vHouse() {
-  var h = '<h1>The house</h1><div class="seg">' + [['jobs','Jobs'],['measure','Measure'],['stuff','Our stuff']].map(function (s) { return '<button aria-pressed="' + (seg === s[0]) + '" data-seg="' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div>';
+  var h = '<h1>The house</h1><div class="seg s4">' + [['jobs','Jobs'],['buy','Shopping'],['measure','Measure'],['stuff','Our stuff']].map(function (s) { return '<button aria-pressed="' + (seg === s[0]) + '" data-seg="' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div>';
   if (seg === 'jobs') {
     var n = function (w) { return D.jobs.filter(function (x) { return !x.done && (w === 'All' || (w === 'Up for grabs' ? x.who === w : has(x.who, w))); }).length; };
     h += '<div class="fil">' + ['All','Up for grabs'].concat(PPL).map(function (w) { return '<button aria-pressed="' + (who === w) + '" data-f="' + w + '">' + w + ' ' + n(w) + '</button>'; }).join('') + '</div>';
@@ -345,6 +360,12 @@ function vHouse() {
     var o = l.filter(live);
     h += o.length ? groups(o, function (x) { return x.when; }, WHEN, job) : '<div class="list" style="margin-top:14px"><p class="empty">Nothing here right now.</p></div>';
     h += doneBox(l.filter(fin), job);
+  } else if (seg === 'buy') {
+    var bl = D.buy || [];
+    h += '<p class="sub">Small things to pick up. Add it here or tell Pinta. Check it off when you\'ve got it.</p>';
+    h += form === 'b' ? '<form class="form" data-add="bAdd"><label>What do we need?<input name="what" maxlength="200" required></label><div class="two"><label>Where to buy<select name="store">' + opts(D.stores || [], shop) + '</select></label><label>How many<input name="qty" maxlength="40"></label></div><label>What it\'s for<input name="use" maxlength="200"></label><div class="act"><button class="bt go">Add it</button><button type="button" class="bt" data-form="">Close</button></div></form>' : '<button class="bt add" style="margin-top:0" data-form="b">Add something to buy</button>';
+    h += bl.some(live) ? groups(bl.filter(live), function (x) { return x.store; }, D.stores, buy) : '<div class="list" style="margin-top:14px"><p class="empty">Nothing to buy right now.</p></div>';
+    h += doneBox(bl.filter(fin), buy);
   } else if (seg === 'measure') {
     var m = D.measure.filter(live);
     h += '<p class="sub">' + m.length + ' left, and ' + m.filter(function (x) { return !x.ans; }).length + ' are blank. See a blank? Grab a tape measure and fill it in. Anybody can. Got all of it? Tap the box.</p>' + groups(m, function (x) { return x.where; }, null, mea) + doneBox(D.measure.filter(fin), mea);
@@ -477,7 +498,7 @@ function typing() { return held.say.length && tab === 'say' || held.stuff.length
 function quiet() { if (typing()) return; var y = scrollY; draw(); scrollTo(0, y); }
 function load(say) { fetch(URL_ + '?a=data&t=' + encodeURIComponent(T), {credentials: 'omit'}).then(function (r) { return r.json(); }).then(function (d) { if (busy) return; take(d); quiet(); if (say) toast('Up to date'); }).catch(function () { if (say) toast('Couldn\'t refresh. Check your internet and try again.'); }); }
 function by(l, r) { return l.filter(function (x) { return x.r == r; })[0]; }
-var SRC = {j: 'jobs', p: 'priv', m: 'measure', s: 'stuff', k: 'keep'};
+var SRC = {j: 'jobs', p: 'priv', m: 'measure', s: 'stuff', k: 'keep', b: 'buy'};
 document.addEventListener('click', function (e) {
   var b = e.target.closest('button'); if (!b) return; var d = b.dataset, x, old;
   if (b.id === 'rf') return load(true);
@@ -489,6 +510,7 @@ document.addEventListener('click', function (e) {
   else if (d.say) { say.t = $('#say').value; say[d.say] = d.v; quiet2(); }
   else if (d.look) { look = d.look; form = ''; showDone = false; draw(); scrollTo(0, 0); }
   else if (d.help) { x = by(D.priv, d.help); old = x.upd; var nw = new Date(); x.upd = (old ? old + '\n' : '') + D.user + ' ' + (nw.getMonth() + 1) + '/' + nw.getDate() + '. ' + HELP; quiet2(); send({a: 'pNote', r: x.r, own: x.own, what: x.what, v: HELP}, function () { x.upd = old; }); }
+  else if (d.buy) { tab = 'house'; seg = 'buy'; form = ''; showDone = false; draw(); scrollTo(0, 0); }
   else if (d.mine) { mine = d.mine; form = ''; showDone = false; draw(); scrollTo(0, 0); }
   else if (d.iseg) { iseg = d.iseg; draw(); scrollTo(0, 0); }
   else if (d.fresh) { chat = []; draw(); scrollTo(0, 0); }
@@ -506,7 +528,7 @@ document.addEventListener('change', function (e) {
   var s = e.target, d = s.dataset, x, f, a;
   if (d.pk) return gotPics(s);
   if (d.give) { if (!s.value) return; x = by(D.priv, d.give); var was = x.own, to = s.value; x.own = to; quiet2(); return send({a: 'pGive', r: x.r, own: was, what: x.what, v: to}, function () { x.own = was; }); }
-  if (d.who) { x = by(D.jobs, d.who); f = 'who'; a = 'jobWho'; } else if (d.when) { x = by(D.jobs, d.when); f = 'when'; a = 'jobWhen'; } else if (d.pick) { x = by(D.stuff, d.pick); f = 'pick'; a = 'sPick'; } else if (d.kwho) { x = by(D.keep, d.kwho); f = 'who'; a = 'kWho'; } else if (d.kev) { x = by(D.keep, d.kev); f = 'every'; a = 'kEvery'; } else return;
+  if (d.who) { x = by(D.jobs, d.who); f = 'who'; a = 'jobWho'; } else if (d.when) { x = by(D.jobs, d.when); f = 'when'; a = 'jobWhen'; } else if (d.pick) { x = by(D.stuff, d.pick); f = 'pick'; a = 'sPick'; } else if (d.kwho) { x = by(D.keep, d.kwho); f = 'who'; a = 'kWho'; } else if (d.bst) { x = by(D.buy, d.bst); f = 'store'; a = 'bStore'; } else if (d.kev) { x = by(D.keep, d.kev); f = 'every'; a = 'kEvery'; } else return;
   var old = x[f]; x[f] = s.value; quiet2(); send({a: a, r: x.r, what: x.what, v: x[f]}, function () { x[f] = old; });
 });
 document.addEventListener('submit', function (e) {
@@ -515,7 +537,7 @@ document.addEventListener('submit', function (e) {
   else if (d.send) { v = $('#say').value.trim(); if (!v) return; say.t = v; bt = f.querySelector('.go'); bt.disabled = true; bt.textContent = 'Sending'; send({a: 'say', v: v, about: say.about, mine: say.to === 'mine', pics: held.say}, null, function () { held.say = []; if (say.about === 'Needs doing') { seg = 'jobs'; who = 'All'; } say = {t: '', about: 'Needs doing', to: 'house'}; $('#say').value = ''; }).then(function () { if (f.isConnected) { bt.disabled = false; bt.textContent = 'Send'; } }); }
   else if (d.kd) { i = f.querySelector('input'); x = by(D.keep, d.kd); if (!i.value) return; bt.disabled = true; bt.textContent = 'Saving'; send({a: 'kDone', r: x.r, what: x.what, day: i.value}).then(function () { if (f.isConnected) { bt.disabled = false; bt.textContent = 'Did it'; } }); }
   else if (d.note) { i = f.querySelector('input'); v = i.value.trim(); if (!v) return; x = by(D[SRC[d.note.charAt(0)]], d.r); bt.disabled = true; bt.textContent = 'Saving'; send({a: d.note, r: x.r, own: x.own, what: x.what, v: v}, null, function () { i.value = ''; }).then(function () { if (f.isConnected) { bt.disabled = false; bt.textContent = 'Save'; } }); }
-  else if (d.add) { var p = {a: d.add}; new FormData(f).forEach(function (val, k) { p[k] = val; }); if (!p.what.trim()) return; if (d.add === 'sAdd') p.pics = held.stuff; bt.disabled = true; bt.textContent = 'Saving'; send(p, null, function () { form = ''; f.reset(); if (d.add === 'sAdd') held.stuff = []; }).then(function () { if (f.isConnected) { bt.disabled = false; } }); }
+  else if (d.add) { var p = {a: d.add}; new FormData(f).forEach(function (val, k) { p[k] = val; }); if (!p.what.trim()) return; if (d.add === 'sAdd') p.pics = held.stuff; bt.disabled = true; bt.textContent = 'Saving'; if (p.store) shop = p.store; send(p, null, function () { if (d.add !== 'bAdd') form = ''; f.reset(); if (d.add === 'sAdd') held.stuff = []; }).then(function () { if (f.isConnected) { bt.disabled = false; if (d.add === 'bAdd') bt.textContent = 'Add it'; } }); }
 });
 /* Keeps Send above the keyboard while somebody is typing. */
 var VV = window.visualViewport, offT = 0;
@@ -533,7 +555,7 @@ function start() {
   $('#m').innerHTML = '<p class="sub" style="margin-top:22px">Opening the house list.</p>';
   fetch(URL_, {method: 'POST', credentials: 'omit', body: JSON.stringify({a: 'data', t: K})}).then(function (r) { return r.json(); }).then(function (d) {
     if (d.error === 'link') { try { localStorage.removeItem('casa_k'); } catch (e) {} return door('This link stopped working. Ask Mac for a new one.'); }
-    if (d.error) throw 0; $('#rf').hidden = false; take(d); PPL = D.ppl; WHO = D.whos; var gj = JOB && by(D.jobs, JOB); if (GO) tab = GO; if (gj) { tab = 'house'; seg = 'jobs'; who = 'All'; showDone = !!gj.done; open[key('j', gj)] = 1; } draw(); if (gj) { var ge = document.querySelector('[data-open="' + key('j', gj) + '"]'); if (ge) ge.scrollIntoView({block: 'center'}); } GO = ''; JOB = 0;
+    if (d.error) throw 0; $('#rf').hidden = false; take(d); PPL = D.ppl; WHO = D.whos; var gj = JOB && by(D.jobs, JOB); if (GO === 'buy') { tab = 'house'; seg = 'buy'; } else if (GO) tab = GO; if (gj) { tab = 'house'; seg = 'jobs'; who = 'All'; showDone = !!gj.done; open[key('j', gj)] = 1; } draw(); if (gj) { var ge = document.querySelector('[data-open="' + key('j', gj) + '"]'); if (ge) ge.scrollIntoView({block: 'center'}); } GO = ''; JOB = 0;
   }).catch(function () { $('#m').innerHTML = '<h1>It didn\'t load</h1><p>Check your internet, then try again.</p><button class="bt go" id="again">Try again</button>'; $('#again').onclick = start; });
 }
 start();
