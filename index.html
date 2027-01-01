@@ -87,8 +87,9 @@ select,input,textarea{border:1px solid var(--line);background:var(--card);border
 .form label{font-size:15px;font-weight:600;display:grid;gap:4px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
-nav div{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(7,1fr)}
+nav div{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(8,1fr)}
 nav button{border:0;background:none;min-height:62px;padding:0;font-size:12.5px;letter-spacing:-.01em;min-width:0;font-weight:600;color:var(--mut);display:grid;justify-items:center;align-content:center;gap:2px}
+@media(max-width:400px){nav button{font-size:11.5px;letter-spacing:-.02em}}
 nav svg{width:24px;height:24px}
 nav .nb{width:30px;height:30px;margin:-4px 0 -2px;object-fit:contain}
 nav button[aria-current=page]{color:var(--cedar)}
@@ -142,6 +143,8 @@ label.bt:focus-within{outline:3px solid var(--blue);outline-offset:2px}
 @media(pointer:coarse){body.typing{padding-bottom:70vh}body.typing nav{display:none}}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(76px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 16px;opacity:0;pointer-events:none;transition:opacity .18s;z-index:9}
 #toast.on{opacity:1}
+#land{position:fixed;left:0;right:0;top:86px;bottom:calc(63px + env(safe-area-inset-bottom));background:#faf8f4;color:#1a1a1a;z-index:4;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center}
+#land[hidden]{display:none}#land iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style>
 </head>
@@ -155,6 +158,7 @@ label.bt:focus-within{outline:3px solid var(--blue);outline-offset:2px}
 <nav id="nav" hidden><div>
 <button data-tab="me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l2 2 3-4M4 16l2 2 3-4M13 6h7M13 17h7"/></svg>My list</button>
 <button data-tab="house"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7M5 10v10h14V10"/></svg>House</button>
+<button data-tab="land"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg>3D</button>
 <button data-tab="estate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h6l2 3h10v10H3z"/><path d="M8 14h8"/></svg>Estate</button>
 <button data-tab="dates"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16v14H4zM4 10.5h16M8.5 3.5V7M15.5 3.5V7"/></svg>Dates</button>
 <button data-tab="ask"><img alt="" class="nb">Pinta</button>
@@ -162,14 +166,15 @@ label.bt:focus-within{outline:3px solid var(--blue);outline-offset:2px}
 <button data-tab="info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.1"/></svg>Info</button>
 </div></nav>
 <div id="view" role="dialog" aria-modal="true" aria-label="Picture" hidden><div></div><footer><span></span><button class="bt" data-out="1">Take it down</button><button class="bt" data-shut="1">Close</button></footer></div>
+<div id="land" hidden></div>
 <div id="toast" role="status"></div>
 <script>
 /* Each person's link carries their own key after the #. It stays on their phone. iPhone keeps it in the address so the home screen icon opens right. */
 var IOS = /iPhone|iPad|iPod/.test(navigator.userAgent), K = (/[#&]k=([0-9a-f]{64})/.exec(location.hash) || [])[1] || '';
 try { if (K) localStorage.setItem('casa_k', K); else K = localStorage.getItem('casa_k') || (/(?:^|; )casa_k=([0-9a-f]{64})/.exec(document.cookie) || [])[1] || ''; } catch (e) {}
 if (K) document.cookie = 'casa_k=' + K + '; max-age=315360000; path=' + location.pathname + '; secure; samesite=strict';
-/* The phone widget opens one page or one job: ?go=ask, ?go=say, ?go=dates, ?go=buy or ?job=12 (the row on the house list). */
-var GO = (/[?&]go=(ask|say|house|estate|dates|buy)\b/.exec(location.search) || [])[1] || '', JOB = +(/[?&]job=(\d+)/.exec(location.search) || [])[1] || 0;
+/* The phone widget opens one page or one job: ?go=ask, ?go=say, ?go=dates, ?go=buy, ?go=land or ?job=12 (the row on the house list). */
+var GO = (/[?&]go=(ask|say|house|estate|dates|buy|land)\b/.exec(location.search) || [])[1] || '', JOB = +(/[?&]job=(\d+)/.exec(location.search) || [])[1] || 0;
 if (K && (location.hash || GO || JOB) && !IOS) history.replaceState(null, '', location.pathname);
 var D = {user: null, t: K, url: "https://script.google.com/macros/s/AKfycbwJ6oaJ7JqDtGetIb6aGB0FF_cZPVGUmy9PKEzl-QfS7KUSVq-dk2G3LcPV4x1FbU_O/exec"};
 
@@ -447,8 +452,21 @@ function draw() {
   if (D.error) { $('#m').innerHTML = '<h1>It didn\'t load</h1><p>The house list didn\'t answer. Tap Refresh to try again.</p>'; return; }
   $('#nav').hidden = false;
   document.querySelectorAll('nav button').forEach(function (b) { if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-  $('#m').innerHTML = {me: vMe, house: vHouse, estate: vEstate, say: vSay, info: vInfo, ask: vAsk, dates: vDates}[tab]();
+  $('#m').innerHTML = {me: vMe, house: vHouse, estate: vEstate, say: vSay, info: vInfo, ask: vAsk, dates: vDates, land: function () { return ''; }}[tab]();
+  land();
   small();
+}
+/* The 3D model. It comes from the private side, only with a working link, and runs walled off from the rest of the app. Leaving the page turns it off so it doesn't eat the battery. */
+var LAND = '';
+function land() {
+  var b = $('#land'); b.hidden = tab !== 'land';
+  if (b.hidden) { b.innerHTML = ''; return; }
+  if (b.innerHTML) return;
+  if (!LAND) {
+    b.innerHTML = '<p>Opening the 3D model.</p>';
+    return post({a: 'model'}).then(function (d) { LAND = d.m; if (!LAND) throw 0; b.innerHTML = ''; land(); }).catch(function () { if (b.hidden) return; b.innerHTML = '<p>The 3D model didn\'t load. Check your internet.</p><button class="bt go">Try again</button>'; b.querySelector('button').onclick = function () { b.innerHTML = ''; land(); }; });
+  }
+  var f = document.createElement('iframe'); f.title = '3D model of Myers Creek'; f.setAttribute('sandbox', 'allow-scripts'); f.srcdoc = LAND; b.appendChild(f);
 }
 /* Pictures */
 function post(p) { p.t = T; return fetch(URL_, {method: 'POST', credentials: 'omit', body: JSON.stringify(p)}).then(function (r) { return r.json(); }).then(function (d) { if (d.error) throw new Error(d.error); return d; }); }
